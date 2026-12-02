@@ -8,7 +8,6 @@ int mod(int a, int b) {
   return (a % b + b) % b;
 }
 
-
 int main(int argc, char *argv[]) {
   if (argc < 2) {
     printf("[ERROR] Missing parameter <filename>\n");
@@ -26,7 +25,6 @@ int main(int argc, char *argv[]) {
   char line[2048];
   fgets(line, 2048, fp);
   fclose(fp);
-
   
   int pathLength = strlen(line);
   int pos = 0;
@@ -48,7 +46,7 @@ int main(int argc, char *argv[]) {
   while (--pos > -6) {
     while (counts[mod(pos, 6)] == 0) pos--;
     if (pos == -6) break;
-    part2 += (counts[mod(pos, 6)] - 1) * 6 + (6 - abs(prev - pos));
+    part2 += counts[mod(pos, 6)] * 6 - abs(prev - pos);
     prev = pos;
   }
 
