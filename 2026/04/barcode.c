@@ -4,25 +4,6 @@
 
 const char colors[] = {'r','o','y','g','b','v','?'};
 
-int findShortestPattern(char possiblePatternMasks[25000][6], int barcodeLength) {
-  for (int len = 1; len <= barcodeLength; len++) {
-    int slot;
-    for (slot = 0; slot < len; slot++) {
-      int c;
-      for (c = 0; c < 6; c++) {
-        int i = slot;
-        while (i < barcodeLength && possiblePatternMasks[i][c]) {
-          i += len;
-        }
-        if (i >= barcodeLength) break;
-      }
-      if (c == 6) break;
-    }
-    if (slot == len) return len;
-  }
-  return 0;
-}
-
 int getShortestPatternLength(char barcode[25000], int barcodeLength) {
   char possiblePatternMasks[25000][6];
   memset(possiblePatternMasks, 0, 25000 * 6);
@@ -39,7 +20,23 @@ int getShortestPatternLength(char barcode[25000], int barcodeLength) {
       }
     }
   }
-  return findShortestPattern(possiblePatternMasks, barcodeLength);
+  
+  for (int len = 1; len <= barcodeLength; len++) {
+    int slot;
+    for (slot = 0; slot < len; slot++) {
+      int c;
+      for (c = 0; c < 6; c++) {
+        int i = slot;
+        while (i < barcodeLength && possiblePatternMasks[i][c]) {
+          i += len;
+        }
+        if (i >= barcodeLength) break;
+      }
+      if (c == 6) break;
+    }
+    if (slot == len) return len;
+  }
+  return 0;
 }
 
 int main(int argc, char *argv[]) {
