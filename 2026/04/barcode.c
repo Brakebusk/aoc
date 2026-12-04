@@ -2,35 +2,44 @@
 #include <stdlib.h>
 #include <string.h>
 
-const char colors[] = {'r','o','y','g','b','v'};
+const char colors[] = {'r','o','y','g','b','v','?'};
 
-int test(int mask[16], char barcode[16], int barcodeLength) {
-  int ml;
-  char mc[16];
-  for (ml = 0; mask[ml] > -1; ml++) {
-    mc[ml] = colors[mask[ml]];
+int findShortestPattern(char possiblePatternMasks[25000][6], int barcodeLength) {
+  for (int len = 1; len <= barcodeLength; len++) {
+    int slot;
+    for (slot = 0; slot < len; slot++) {
+      int c;
+      for (c = 0; c < 6; c++) {
+        int i = slot;
+        while (i < barcodeLength && possiblePatternMasks[i][c]) {
+          i += len;
+        }
+        if (i >= barcodeLength) break;
+      }
+      if (c == 6) break;
+    }
+    if (slot == len) return len;
   }
-  ml--;
-
-  for (int i = 0; i < barcodeLength; i++) {
-    if (barcode[i] != '?' && mc[i % ml] != barcode[i]) return 0;
-  }
-  return ml;
+  return 0;
 }
 
-int getShortestPatternLength(char barcode[16], int barcodeLength) {
-  int mask[16];
-  for (int i = 0; i < 16; i++) mask[i] = -1;
-  while (1) {
-    for (int m = 0; m < 16; m++) {
-      mask[m]++;
-      if (mask[m] == 6) {
-        for (int mb = m; mb >= 0; mb--) mask[mb] = 0;
-      } else break;
+int getShortestPatternLength(char barcode[25000], int barcodeLength) {
+  char possiblePatternMasks[25000][6];
+  memset(possiblePatternMasks, 0, 25000 * 6);
+  
+  for (int ml = 0; ml < barcodeLength; ml++) {
+    if (barcode[ml] == '?') {
+      memset(possiblePatternMasks[ml], 1, 6);
+    } else {
+      for (int c = 0; c < 6; c++) {
+        if (barcode[ml] == colors[c]) {
+          possiblePatternMasks[ml][c] = 1;
+          break;
+        }
+      }
     }
-    int match = test(mask, barcode, barcodeLength);
-    if (match > 0) return match;
   }
+  return findShortestPattern(possiblePatternMasks, barcodeLength);
 }
 
 int main(int argc, char *argv[]) {
@@ -50,11 +59,16 @@ int main(int argc, char *argv[]) {
   int part1 = 0;
 
   char line[16];
+  char megaBarcode[25000];
+  int mbl = 0;
   while(fgets(line, 16, fp)) {
     int barcodeLength = strcspn(line, "\r\n");
     part1 += getShortestPatternLength(line, barcodeLength);
+    memcpy(&megaBarcode[mbl], line, barcodeLength);
+    mbl += barcodeLength;
   }
   fclose(fp);
 
   printf("Part 1: %d\n", part1);
+  printf("Part 2: %d\n", getShortestPatternLength(megaBarcode, mbl));
 }
