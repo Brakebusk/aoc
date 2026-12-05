@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MAX_VALUE 1024
+#define MAX_VALUE 10000
 
 /* 
   Types:
@@ -16,6 +16,10 @@
 struct key {
   char type;
   int a, b;
+};
+
+struct queueEntry {
+  int value, depth;
 };
 
 int getOct(int v) {
@@ -42,40 +46,62 @@ int getReplaced(int v, int a, int b) {
   return atoi(digits);
 }
 
-int evaluate(struct key keys[3], int kc) {
-  int v = 0;
-  for (int k = 0; k < kc; k++) {
-    struct key sk = keys[k];
-    switch (sk.type) {
-      case 0:
-        v = v * 10 + sk.a;
-        break;
-      case 1:
-        v *= sk.a;
-        break;
-      case 2:
-        v /= sk.a;
-        break;
-      case 3:
-        v = getReplaced(v, sk.a, sk.b);
-        break;
-      case 4:
-        v = getOct(v);
-        break;
-      case 5:
-        v /= 10;
-        break;
-      default:
-        printf("[ERROR] Invalid key type '%d'\n", sk.type);
+int applyKey(int v, struct key key) {
+  int result;
+  switch (key.type) {
+    case 0:
+      result = v * 10 + key.a;
+      break;
+    case 1:
+      result = v * key.a;
+      break;
+    case 2:
+      if (key.a == 0) {
+        printf("[ERROR] Cannot divide by zero\n");
         exit(EXIT_FAILURE);
-    }
+      }
+      result = v / key.a;
+      break;
+    case 3:
+      result = getReplaced(v, key.a, key.b);
+      break;
+    case 4:
+      result = getOct(v);
+      break;
+    case 5:
+      result = v / 10;
+      break;
+    default:
+      printf("[ERROR] Invalid key type '%d'\n", key.type);
+      exit(EXIT_FAILURE);
   }
 
-  if (v > MAX_VALUE) {
-    printf("[ERROR] Evaluated number is too high '%d'\n", v);
+  if (result < 0) {
+    printf("[ERROR] Evaluated number is negative '%d'\n", result);
     exit(EXIT_FAILURE);
   }
-  return v;
+  return result >= MAX_VALUE ? v : result;
+}
+
+void search(char found[MAX_VALUE], struct key keys[16], int kc, int depthLimit) {
+  struct queueEntry queue[MAX_VALUE];
+  int head = 0, tail = 0;
+  found[0] = 1;
+  queue[tail++] = (struct queueEntry){ .value = 0, .depth = 0 };
+
+  while (head < tail) {
+    int value = queue[head].value;
+    int depth = queue[head++].depth;
+    if (depthLimit >= 0 && depth >= depthLimit) continue;
+
+    for (int k = 0; k < kc; k++) {
+      int next = applyKey(value, keys[k]);
+      if (!found[next]) {
+        found[next] = 1;
+        queue[tail++] = (struct queueEntry){ .value = next, .depth = depth + 1 };
+      }
+    }
+  }
 }
 
 int main(int argc, char *argv[]) {
@@ -126,26 +152,19 @@ int main(int argc, char *argv[]) {
     keys[keyCount++] = (struct key){ .type = type, .a = a, .b = b };
   }
 
-  char found[MAX_VALUE];
-  memset(found, 0, MAX_VALUE);
-
-  struct key keySequence[3];
-  for (int k1 = 0; k1 < keyCount; k1++) {
-    memcpy(&keySequence[0], &keys[k1], sizeof(struct key));
-    found[evaluate(keySequence, 1)] = 1;
-    for (int k2 = 0; k2 < keyCount; k2++) {
-      memcpy(&keySequence[1], &keys[k2], sizeof(struct key));
-      found[evaluate(keySequence, 2)] = 1;
-      for (int k3 = 0; k3 < keyCount; k3++) {
-        memcpy(&keySequence[2], &keys[k3], sizeof(struct key));
-        found[evaluate(keySequence, 3)] = 1;
-      }
-    }
-  }
-
+  char found[MAX_VALUE] = {0};
+  search(found, keys, keyCount, 3);
   int part1 = 0;
   for (int i = 0; i < MAX_VALUE; i++) {
     if (found[i]) part1 += i;
   }
   printf("Part 1: %d\n", part1);
+
+  memset(found, 0, MAX_VALUE);
+  search(found, keys, keyCount, -1);
+  int part2 = 0;
+  for (int i = 0; i < MAX_VALUE; i++) {
+    if (found[i]) part2 += i;
+  }
+  printf("Part 2: %d\n", part2);
 }
