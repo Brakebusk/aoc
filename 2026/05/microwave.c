@@ -120,11 +120,7 @@ int main(int argc, char *argv[]) {
         break;
       default:
         type = token[2] == ']' ? 0 : 3;
-    }
-    if (type == 0) {
-      sscanf(token, "[%d]", &a);
-    } else if (type == 3) {
-      sscanf(token, "[%d->%d]", &a, &b);
+        sscanf(token, "[%d->%d]", &a, &b);
     }
 
     keys[keyCount++] = (struct key){ .type = type, .a = a, .b = b };
