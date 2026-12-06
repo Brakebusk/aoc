@@ -37,60 +37,7 @@ int findLight(struct light lights[2048], int lightCount, int id) {
   return -1;
 }
 
-int main(int argc, char *argv[]) {
-  if (argc < 2) {
-    printf("[ERROR] Missing parameter <filename>\n");
-    exit(EXIT_FAILURE);
-  }
-
-  char *filename = argv[1];
-
-  FILE *fp = NULL;
-  if ((fp = fopen(filename, "r")) == NULL) {
-      printf("[ERROR] Failed to open file %s\n", filename);
-      exit(EXIT_FAILURE);
-  }
-
-  struct light lights[2048];
-  memset(lights, 0, sizeof(struct light) * 2048);
-  int lightCount = 0;
-
-  char line[32];
-  while(fgets(line, 32, fp)) {
-    char *token = strtok(line, "-");
-
-    int id = atoi(token);
-    int connections[4];
-    int connectionCount = 0;
-
-    while ((token = strtok(NULL, ","))) {
-      connections[connectionCount++] = atoi(token);
-    }
-
-    lightCount = addLightConnections(lights, lightCount, id, connections, connectionCount);
-
-    int selfConnection[4];
-    selfConnection[0] = id;
-    for (int c = 0; c < connectionCount; c++) {
-      lightCount = addLightConnections(lights, lightCount, connections[c], selfConnection, 1);
-    }
-  }
-  fclose(fp);
-
-  int cornerIndex;
-  for (int i = 0; i < lightCount; i++) {
-    if (lights[i].connectionCount == 2) {
-      cornerIndex = i;
-      break;
-    }
-  }
-
-  int grid[64][64];
-  grid[0][0] = cornerIndex;
-  grid[0][1] = findLight(lights, lightCount, lights[cornerIndex].connections[0]);
-  grid[1][0] = findLight(lights, lightCount, lights[cornerIndex].connections[1]);
-
-
+void untangle(struct light lights[2048], int lightCount, int grid[64][64]) {
   int width = -1;
   for (int col = 2; col; col++) {
     for (int prevCon = 0; prevCon < lights[grid[0][col - 1]].connectionCount; prevCon++) {
@@ -145,6 +92,72 @@ int main(int argc, char *argv[]) {
       grid[row][col] = findLight(lights, lightCount, commonId);
     }
   }
+}
 
+int main(int argc, char *argv[]) {
+  if (argc < 2) {
+    printf("[ERROR] Missing parameter <filename>\n");
+    exit(EXIT_FAILURE);
+  }
+
+  char *filename = argv[1];
+
+  FILE *fp = NULL;
+  if ((fp = fopen(filename, "r")) == NULL) {
+      printf("[ERROR] Failed to open file %s\n", filename);
+      exit(EXIT_FAILURE);
+  }
+
+  struct light lights[2048];
+  memset(lights, 0, sizeof(struct light) * 2048);
+  int lightCount = 0;
+
+  char line[32];
+  while(fgets(line, 32, fp)) {
+    char *token = strtok(line, "-");
+
+    int id = atoi(token);
+    int connections[4];
+    int connectionCount = 0;
+
+    while ((token = strtok(NULL, ","))) {
+      connections[connectionCount++] = atoi(token);
+    }
+
+    lightCount = addLightConnections(lights, lightCount, id, connections, connectionCount);
+
+    int selfConnection[4];
+    selfConnection[0] = id;
+    for (int c = 0; c < connectionCount; c++) {
+      lightCount = addLightConnections(lights, lightCount, connections[c], selfConnection, 1);
+    }
+  }
+  fclose(fp);
+
+  int cornerIndex;
+  for (int i = 0; i < lightCount; i++) {
+    if (lights[i].connectionCount == 2) {
+      cornerIndex = i;
+      break;
+    }
+  }
+
+  int grid[64][64];
+  for (int r = 0; r < 64; r++) {
+    for (int c = 0; c < 64; c++) grid[r][c] = -1;
+  }
+  grid[0][0] = cornerIndex;
+  grid[0][1] = findLight(lights, lightCount, lights[cornerIndex].connections[0]);
+  grid[1][0] = findLight(lights, lightCount, lights[cornerIndex].connections[1]);
+  untangle(lights, lightCount, grid);
+
+  int width = 0;
+  while (1) {
+    if (grid[0][++width] == -1) break;
+  }
+  int height = 0;
+  while (1) {
+    if (grid[++height][0] == -1) break;
+  }
   printf("Part 1: %d\n", lights[grid[height / 2][width / 2]].id);
 }
